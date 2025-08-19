@@ -1,0 +1,277 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Tạo Số Ngẫu Nhiên</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #6b48ff, #d7aaff);
+            color: #333;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+        }
+        h1 {
+            font-size: 1.8em;
+            color: #6b48ff;
+            margin-bottom: 20px;
+        }
+        .settings {
+            margin-bottom: 20px;
+        }
+        .setting-item {
+            margin: 10px 0;
+        }
+        label {
+            margin-right: 10px;
+        }
+        input, select {
+            padding: 5px;
+            font-size: 1em;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        #result {
+            font-size: 1.5em;
+            color: #e74c3c;
+            margin: 20px 0;
+            min-height: 50px;
+            position: relative;
+            overflow: hidden;
+        }
+        .number-scroll {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: scrollNumbers 1s infinite linear;
+            font-size: 1.5em;
+            color: #333;
+        }
+        .number-highlight {
+            font-size: 2em;
+            color: #ff4444;
+            font-weight: bold;
+            background: #fff;
+            padding: 5px 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .buttons {
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 0 5px;
+            font-size: 1em;
+            background: #6b48ff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #5a3ed9;
+        }
+        #fullscreen-btn {
+            background: #2ecc71;
+        }
+        #fullscreen-btn:hover {
+            background: #27ae60;
+        }
+        .active { background: #ff4444; }
+        @keyframes scrollNumbers {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-50px); }
+        }
+        @media (max-width: 480px) {
+            h1 { font-size: 1.5em; }
+            #result { font-size: 1.2em; }
+            .number-highlight { font-size: 1.5em; }
+            button { padding: 8px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Trình Tạo Số Ngẫu Nhiên</h1>
+        <div class="settings">
+            <div class="setting-item">
+                <label for="min">Số nhỏ nhất:</label>
+                <input type="number" id="min" value="1" min="1">
+            </div>
+            <div class="setting-item">
+                <label for="max">Số lớn nhất:</label>
+                <input type="number" id="max" value="145" min="1">
+            </div>
+            <div class="setting-item">
+                <label for="quantity">Số lượng:</label>
+                <input type="number" id="quantity" value="2" min="1" max="145">
+            </div>
+            <div class="setting-item">
+                <label for="allowDuplicates">Được phép sao chép?</label>
+                <select id="allowDuplicates">
+                    <option value="false">Không</option>
+                    <option value="true">Có</option>
+                </select>
+            </div>
+        </div>
+        <div id="result">
+            <div class="number-scroll" id="number-scroll">-</div>
+        </div>
+        <div class="buttons">
+            <button onclick="generateNumber()">Quay Số</button>
+            <button id="start-btn" onclick="startAutoSpin()">BẮT ĐẦU</button>
+            <button id="stop-btn" onclick="stopAutoSpin()" disabled>Ngừng lại</button>
+            <button id="fullscreen-btn" onclick="toggleFullscreen()">Toàn màn hình</button>
+        </div>
+    </div>
+
+    <script>
+        let intervalId = null;
+        let numbers = [];
+        let isSpinning = false;
+
+        function updateNumbers() {
+            const min = parseInt(document.getElementById('min').value);
+            const max = parseInt(document.getElementById('max').value);
+            numbers = Array.from({ length: max - min + 1 }, (_, i) => i + min);
+        }
+
+        function generateNumber() {
+            if (isSpinning) return;
+
+            const quantity = parseInt(document.getElementById('quantity').value);
+            const allowDuplicates = document.getElementById('allowDuplicates').value === 'true';
+            const resultDiv = document.getElementById('result');
+            const scrollDiv = document.getElementById('number-scroll');
+
+            if (quantity > numbers.length && !allowDuplicates) {
+                resultDiv.innerHTML = "Không đủ số để tạo (không trùng lặp)!";
+                return;
+            }
+
+            isSpinning = true;
+            scrollDiv.style.display = 'flex';
+            let currentNumber = Math.floor(Math.random() * numbers.length) + numbers[0];
+
+            // Hiệu ứng chạy số
+            const spinInterval = setInterval(() => {
+                currentNumber = Math.floor(Math.random() * numbers.length) + numbers[0];
+                scrollDiv.textContent = currentNumber;
+            }, 100);
+
+            setTimeout(() => {
+                clearInterval(spinInterval);
+                let result = [];
+                if (allowDuplicates) {
+                    for (let i = 0; i < quantity; i++) {
+                        result.push(Math.floor(Math.random() * (numbers.length)) + numbers[0]);
+                    }
+                } else {
+                    let available = [...numbers];
+                    for (let i = 0; i < quantity; i++) {
+                        const randomIndex = Math.floor(Math.random() * available.length);
+                        result.push(available[randomIndex]);
+                        available.splice(randomIndex, 1);
+                    }
+                }
+
+                result.sort((a, b) => a - b);
+                resultDiv.innerHTML = result.map(num => `<span class="number-highlight">${num}</span>`).join(', ');
+                scrollDiv.style.display = 'none';
+                if (!allowDuplicates) updateNumbers();
+                isSpinning = false;
+            }, 2000); // Chạy hiệu ứng 2 giây trước khi dừng
+        }
+
+        function startAutoSpin() {
+            if (isSpinning) return;
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('stop-btn').disabled = false;
+            intervalId = setInterval(generateNumber, 3000); // Quay mỗi 3 giây
+        }
+
+        function stopAutoSpin() {
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('stop-btn').disabled = true;
+            clearInterval(intervalId);
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Khởi tạo ban đầu
+        updateNumbers();
+        document.addEventListener('keydown', (event) => {
+            if (event.code === 'Space' && !document.getElementById('stop-btn').disabled) {
+                stopAutoSpin();
+            }
+        });
+    </script>
+</body>
+</html>
